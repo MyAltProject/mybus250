@@ -251,6 +251,60 @@
       color: var(--green-dark);
     }
 
+    /* ===== МОДАЛЬНОЕ ОКНО ПОЛЬЗОВАТЕЛЯ ===== */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 6500;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      backdrop-filter: blur(4px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: #fff;
+      border-radius: 18px;
+      width: min(430px, 100%);
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-title { font-size: 16px; font-weight: 800; color: #0f172a; }
+    .modal-close {
+      background: #f1f5f9;
+      border: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-weight: 700;
+      color: #334155;
+    }
+    .login-field {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+    }
+    .login-error {
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 8px;
+      display: none;
+    }
+
     /* ===== ВЫБОР РЕЖИМА: ВОДИТЕЛЬ (АДМИН) / УЧЕНИК (ПАССАЖИР) ===== */
     .role-card {
       background: #fff;
@@ -872,7 +926,7 @@
         <p>Нажмите на логотип — Главная • Жосалы</p>
       </div>
     </div>
-    <button class="role-pill" id="headerRoleBadge" onclick="switchTab('homeTab')">🎒 Ученик</button>
+    <button class="role-pill" id="headerRoleBadge" onclick="openUserModal()">👤 Пользователь</button>
   </header>
 
   <!-- НАВИГАЦИЯ ПО ВКЛАДКАМ -->
@@ -896,26 +950,10 @@
         </div>
       </div>
 
-      <!-- ПЕРЕКЛЮЧАТЕЛЬ РЕЖИМА: ВОДИТЕЛЬ (АДМИН) / УЧЕНИК (ПАССАЖИР) -->
-      <div class="role-card">
-        <div class="role-card-title">
-          <span>👤 Выбор режима приложения</span>
-          <span id="roleCurrentLabel" style="font-size:12px;color:#147a46;">Режим: Ученик</span>
-        </div>
-        <div class="role-toggle-grid">
-          <div class="role-option active" id="roleStudentBtn" onclick="setRole('student')">
-            <div class="role-option-title">🎒 Ученик — Пассажир</div>
-            <div class="role-option-sub">Видит, где едет автобус, приближается ли он или уже проехал остановку. Получает уведомление о прибытии.</div>
-          </div>
-          <div class="role-option" id="roleDriverBtn" onclick="setRole('driver')">
-            <div class="role-option-title">👨‍✈️ Водитель — Админ</div>
-            <div class="role-option-sub">Включает свою GPS-геолокацию, выбирает рейс и транслирует текущую позицию автобуса ученикам.</div>
-          </div>
-        </div>
-
-        <!-- ПАНЕЛЬ УЧЕНИКА -->
-        <div class="live-status-box" id="studentBox">
-          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px;">🔔 Моя остановка для уведомления:</div>
+      <!-- КОМПАКТНЫЙ СТАТУС ТЕКУЩЕГО РЕЖИМА (ВЫБОР СПРЯТАН В КНОПКУ «ПОЛЬЗОВАТЕЛЬ») -->
+      <div class="role-card" style="padding:11px 13px;">
+        <div class="live-status-box" id="studentBox" style="margin-top:0;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:6px;">🔔 Моя остановка для уведомления:</div>
           <div class="live-row">
             <select id="studentTripSelect" class="live-select" onchange="onStudentTripChange()"></select>
             <select id="studentStopSelect" class="live-select" onchange="updateArrivalStatusUI()"></select>
@@ -923,9 +961,8 @@
           <div id="studentStatusBadge" class="status-badge idle">⏳ Автобус ещё не начал движение (запустите на вкладке «Карта»)</div>
         </div>
 
-        <!-- ПАНЕЛЬ ВОДИТЕЛЯ (АДМИНА) -->
-        <div class="live-status-box" id="driverBox" style="display:none;background:#eff6ff;border-color:#bfdbfe;">
-          <div style="font-size:12.5px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">📡 Панель водителя (трансляция GPS):</div>
+        <div class="live-status-box" id="driverBox" style="display:none;margin-top:0;background:#eff6ff;border-color:#bfdbfe;">
+          <div style="font-size:12px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">📡 Панель водителя (трансляция GPS):</div>
           <div class="live-row">
             <select id="driverTripSelect" class="live-select">
               <option value="1">№1 рейс (06:30 / 06:45)</option>
@@ -988,7 +1025,7 @@
     <section id="mapTab" class="tab-page">
       <div class="back-home-row">
         <button class="back-home-btn" onclick="switchTab('homeTab')">← На главную</button>
-        <span style="font-size:12px;color:#64748b;font-weight:600;" id="mapLiveMini">Жосалы • Esri Map</span>
+        <span style="font-size:12px;color:#64748b;font-weight:600;" id="mapLiveMini">Жосалы • OpenStreetMap</span>
       </div>
 
       <div class="map-page-wrapper" id="mapWrapper">
@@ -1108,7 +1145,7 @@
 
       <div class="games-switch">
         <button class="pill-btn active" id="swBlock" onclick="switchGame('blockBlastPanel', this)">🧱 BlockBlast</button>
-        <button class="pill-btn" id="swQuiz" onclick="switchGame('logicQuizPanel', this)">🧠 Загадки</button>
+        <button class="pill-btn" id="swQuiz" onclick="switchGame('logicQuizPanel', this)">🚦 Тест ПДД</button>
       </div>
 
       <div id="blockBlastPanel" class="game-panel active">
@@ -1125,17 +1162,46 @@
       </div>
 
       <div id="logicQuizPanel" class="game-panel">
-        <div id="quizProgress" style="font-size:12px;color:#64748b;font-weight:700;">Загадка 1 из 4</div>
+        <div id="quizProgress" style="font-size:12px;color:#64748b;font-weight:700;">Вопрос 1 из 10</div>
         <div class="quiz-question" id="quizQuestion"></div>
         <div id="quizOptions"></div>
         <div id="quizFeedback" style="font-size:13px;margin-top:8px;color:#334155;"></div>
         <button class="btn-sm green" id="quizNextBtn" style="margin-top:10px;width:100%;display:none;">
-          Следующая загадка →
+          Следующий вопрос →
         </button>
       </div>
     </section>
 
   </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПОЛЬЗОВАТЕЛЬ (УЧЕНИК / ВОДИТЕЛЬ С ПАРОЛЕМ) -->
+  <div class="modal-overlay" id="userModal" onclick="if(event.target===this) closeUserModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">👤 Пользователь</span>
+        <button class="modal-close" onclick="closeUserModal()">✕</button>
+      </div>
+      <div id="roleCurrentLabel" style="font-size:12px;color:#64748b;margin-bottom:10px;">Текущий режим: Ученик (Пассажир)</div>
+      <div class="role-toggle-grid" style="margin-bottom:12px;">
+        <div class="role-option active" id="roleStudentBtn" onclick="selectStudentRole()">
+          <div class="role-option-title">🎒 Ученик</div>
+          <div class="role-option-sub">Отслеживание и уведомления</div>
+        </div>
+        <div class="role-option" id="roleDriverBtn" onclick="showDriverLoginForm()">
+          <div class="role-option-title">👨‍✈️ Водитель</div>
+          <div class="role-option-sub">Вход по паролю (GPS)</div>
+        </div>
+      </div>
+
+      <div id="driverLoginForm" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:12px;">
+        <div style="font-size:12.5px;font-weight:700;color:#0f172a;margin-bottom:8px;">Вход в режим водителя:</div>
+        <input type="tel" id="driverPhoneInput" class="login-field" placeholder="Номер телефона (любой)" />
+        <input type="password" id="driverPassInput" class="login-field" placeholder="Пароль" />
+        <div class="login-error" id="driverLoginError">Неверный пароль или не указан номер телефона.</div>
+        <button class="btn-sm blue" style="width:100%;" onclick="submitDriverLogin()">Войти как водитель</button>
+      </div>
+    </div>
+  </div>
 
   <div class="lightbox" id="lightbox" onclick="closeLightbox()">
     <img id="lightboxImg" src="" alt="" />
@@ -1237,6 +1303,39 @@
       document.getElementById("toastBanner").classList.remove("show");
     }
 
+    function openUserModal() {
+      document.getElementById("userModal").classList.add("open");
+      document.getElementById("driverLoginError").style.display = "none";
+    }
+    function closeUserModal() {
+      document.getElementById("userModal").classList.remove("open");
+    }
+    function selectStudentRole() {
+      document.getElementById("driverLoginForm").style.display = "none";
+      setRole("student");
+      closeUserModal();
+    }
+    function showDriverLoginForm() {
+      if (currentRole === "driver") {
+        closeUserModal();
+        return;
+      }
+      document.getElementById("driverLoginForm").style.display = "block";
+      document.getElementById("driverLoginError").style.display = "none";
+    }
+    function submitDriverLogin() {
+      const phone = (document.getElementById("driverPhoneInput").value || "").trim();
+      const pass = (document.getElementById("driverPassInput").value || "").trim();
+      const err = document.getElementById("driverLoginError");
+      if (!phone || pass !== "Mektep2026") {
+        err.style.display = "block";
+        return;
+      }
+      err.style.display = "none";
+      document.getElementById("driverLoginForm").style.display = "none";
+      setRole("driver");
+      closeUserModal();
+    }
     function setRole(role) {
       currentRole = role;
       const isDriver = role === "driver";
@@ -1245,9 +1344,9 @@
       document.getElementById("roleDriverBtn").classList.toggle("driver", isDriver);
       document.getElementById("studentBox").style.display = isDriver ? "none" : "block";
       document.getElementById("driverBox").style.display = isDriver ? "block" : "none";
-      document.getElementById("roleCurrentLabel").textContent = isDriver ? "Режим: Водитель (Админ)" : "Режим: Ученик (Пассажир)";
-      document.getElementById("headerRoleBadge").textContent = isDriver ? "👨‍✈️ Водитель" : "🎒 Ученик";
-      showToast(isDriver ? "Включён режим Водителя (Админ). Вы можете транслировать GPS." : "Включён режим Ученика. Выберите свою остановку для уведомлений.", "arrived", isDriver ? "👨‍✈️" : "🎒");
+      document.getElementById("roleCurrentLabel").textContent = isDriver ? "Текущий режим: Водитель (Админ)" : "Текущий режим: Ученик (Пассажир)";
+      document.getElementById("headerRoleBadge").textContent = isDriver ? "👤 Водитель" : "👤 Пользователь";
+      showToast(isDriver ? "Включён режим Водителя (Админ). Вы можете транслировать GPS." : "Включён режим Ученика.", "arrived", isDriver ? "👨‍✈️" : "🎒");
     }
 
     // Заполняем селекты выбора рейса и остановки ученика
@@ -1514,8 +1613,8 @@
     // ====================================================
     function initMap() {
       map = L.map("map").setView(DEFAULT_CENTER, 14);
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "Tiles &copy; Esri",
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
         maxZoom: 19
       }).addTo(map);
 
@@ -1698,12 +1797,13 @@
               type: "raster",
               source: "esriSatellite",
               minzoom: 0,
-              maxzoom: 19
+              maxzoom: 17
             }
           ]
         },
         center: [64.0844, 45.4878], // Жосалы [lng, lat]
-        zoom: 15,
+        zoom: 14.5,
+        maxZoom: 16.5,
         pitch: 58,
         bearing: -20,
         antialias: true
@@ -1739,7 +1839,7 @@
       });
 
       document.getElementById("center3dSchoolBtn").addEventListener("click", () => {
-        map3d.flyTo({ center: [SCHOOL_COORDS[1], SCHOOL_COORDS[0]], zoom: 16.5, pitch: 60, bearing: -20 });
+        map3d.flyTo({ center: [SCHOOL_COORDS[1], SCHOOL_COORDS[0]], zoom: 16, pitch: 60, bearing: -20 });
       });
 
       const map3dWrapper = document.getElementById("map3dWrapper");
@@ -1853,15 +1953,21 @@
     initBB();
 
     const riddles = [
-      { q: "В автобусе MyBus250 ехали 12 учеников. Вышли 5 и зашли 3. Сколько учеников стало?", opts: ["10","9","11","8"], ans: 0, exp: "12 − 5 + 3 = 10." },
-      { q: "Что идёт, не двигаясь с места?", opts: ["Автобус","Время","Ветер","Река"], ans: 1, exp: "Время (или часы)." },
-      { q: "У трёх друзей — по одной сестре. Сколько всего детей в их семьях (семьи разные)?", opts: ["3","4","6","5"], ans: 2, exp: "3 × 2 = 6." },
-      { q: "Продолжите ряд: 2, 6, 12, 20, 30, ...", opts: ["36","40","42","44"], ans: 2, exp: "Разница растёт на 2 → +12 = 42." }
+      { q: "1. Где ученикам нужно ожидать школьный автобус?", opts: ["На проезжей части", "Только на специально обозначенной остановке", "Где удобно", "На перекрёстке"], ans: 1, exp: "Автобус останавливается только на обозначенной остановке." },
+      { q: "2. Как нужно вести себя, когда автобус подъезжает к остановке?", opts: ["Бежать навстречу автобусу", "Стоять спокойно на безопасном расстоянии до полной остановки", "Толкаться, чтобы зайти первым", "Выходить на дорогу"], ans: 1, exp: "Ждать полной остановки автобуса, не бежать и не подходить близко к краю дороги." },
+      { q: "3. Как правильно входить в школьный автобус и выходить из него?", opts: ["На ходу, пока не закрылись двери", "Прыгать со ступенек", "Спокойно, без спешки, держась за поручень", "Толкать впереди идущего"], ans: 2, exp: "Заходить и выходить нужно спокойно, после полной остановки, держась за поручень." },
+      { q: "4. Нужно ли пристёгиваться ремнём безопасности в школьном автобусе?", opts: ["Нет, в автобусе это не нужно", "Да, если сиденье оборудовано ремнём", "Только если сидишь спереди", "Только зимой"], ans: 1, exp: "При наличии ремней безопасности пассажиры обязаны пристегнуться." },
+      { q: "5. Можно ли ходить по салону автобуса во время движения?", opts: ["Да, можно бегать", "Нет, нужно сидеть на своём месте и держаться", "Можно, если быстро", "Можно стоять возле двери"], ans: 1, exp: "При резком торможении можно упасть и получить травму." },
+      { q: "6. Как правильно обходить школьный автобус после выхода, чтобы перейти дорогу?", opts: ["Спереди автобуса", "Сзади автобуса", "Не обходить его — дождаться, пока он отъедет, и перейти по переходу", "Побежать между машинами"], ans: 2, exp: "Нужно дождаться, пока автобус отъедет и откроется обзор дороги, затем переходить в разрешённом месте." },
+      { q: "7. Разрешено ли отвлекать водителя разговорами или играми во время движения?", opts: ["Да, можно спрашивать о чём угодно", "Нет, это отвлекает от дороги и опасно", "Можно, если тихо", "Можно сидя спереди"], ans: 1, exp: "Отвлекать водителя во время управления транспортом запрещено." },
+      { q: "8. Можно ли высовывать руки или голову в окно автобуса?", opts: ["Да, если жарко", "Только на остановке", "Категорически запрещено", "Можно, если нет встречных машин"], ans: 2, exp: "Это крайне опасно и может привести к травме." },
+      { q: "9. Кто должен первым заходить в школьный автобус?", opts: ["Самые быстрые", "Младшие ученики (и те, кому нужна помощь)", "Кто громче кричит", "Старшеклассники"], ans: 1, exp: "По правилам вежливости и безопасности сначала пропускают младших." },
+      { q: "10. Что делать, если ты уронил вещь возле автобуса, когда он готовится тронуться?", opts: ["Быстро залезть под автобус", "Побежать прямо перед автобусом", "Не подходить к автобусу, предупредить взрослого или водителя", "Никому не говорить и забрать на ходу"], ans: 2, exp: "Никогда не залезайте под автобус и не бегите перед ним." }
     ];
     let qIdx = 0, qDone = false;
     function renderRiddle() {
       const r = riddles[qIdx]; qDone = false;
-      document.getElementById("quizProgress").textContent = `Загадка ${qIdx+1} из ${riddles.length}`;
+      document.getElementById("quizProgress").textContent = `Вопрос ${qIdx+1} из ${riddles.length}`;
       document.getElementById("quizQuestion").textContent = r.q;
       document.getElementById("quizFeedback").textContent = "";
       document.getElementById("quizNextBtn").style.display = "none";
