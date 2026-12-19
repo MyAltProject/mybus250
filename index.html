@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MyBus250 — Карта Жосалы и Игры</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      background: #f5f7fa;
+    }
+
+    /* Боковая панель в стиле 2ГИС / NomadGo */
+    .sidebar {
+      width: 370px;
+      background: #ffffff;
+      border-right: 1px solid #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      z-index: 1000;
+      box-shadow: 2px 0 14px rgba(0, 0, 0, 0.08);
+    }
+
+    .sidebar-header {
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #1a9c5b, #147a46);
+      color: #fff;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .sidebar-header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    .badge-bus {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 3px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Переключатель вкладок: Карта / Игры */
+    .main-tabs {
+      display: flex;
+      background: rgba(0, 0, 0, 0.15);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .main-tab-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.85);
+      padding: 7px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .main-tab-btn.active {
+      background: #fff;
+      color: #147a46;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 13px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      outline: none;
+      color: #1e293b;
+    }
+
+    /* Панель действий с картой */
+    .map-actions {
+      display: flex;
+      gap: 6px;
+      padding: 8px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .action-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #fff;
+      color: #0f172a;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: all 0.2s;
+    }
+
+    .action-btn:hover {
+      border-color: #1a9c5b;
+      background: #f0fdf4;
+    }
+
+    .action-btn.primary {
+      background: #1a9c5b;
+      color: #fff;
+      border-color: #1a9c5b;
+    }
+
+    .action-btn.primary:hover {
+      background: #15804b;
+    }
+
+    /* Информационная плашка маршрута */
+    .route-info {
+      display: none;
+      padding: 8px 14px;
+      background: #eff6ff;
+      border-bottom: 1px solid #bfdbfe;
+      font-size: 12px;
+      color: #1e3a8a;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .route-info.visible {
+      display: flex;
+    }
+
+    .clear-route-btn {
+      background: none;
+      border: none;
+      color: #dc2626;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      overflow-x: auto;
+      border-bottom: 1px solid #e2e8f0;
+      background: #fff;
+    }
+
+    .filter-btn {
+      padding: 5px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 20px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: #1a9c5b;
+      color: #fff;
+      border-color: #1a9c5b;
+    }
+
+    .tab-content {
+      flex: 1;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+    }
+
+    .tab-content.active {
+      display: flex;
+    }
+
+    .places-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+    }
+
+    .place-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 11px 13px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .place-card:hover {
+      border-color: #1a9c5b;
+      box-shadow: 0 4px 10px rgba(26, 156, 91, 0.12);
+      transform: translateY(-1px);
+    }
+
+    .place-category {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      color: #1a9c5b;
+      background: #e6f7ee;
+      padding: 2px 8px;
+      border-radius: 6px;
+      margin-bottom: 5px;
+    }
+
+    .place-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 3px;
+    }
+
+    .place-desc {
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .place-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .place-coords {
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .route-btn-small {
+      padding: 4px 10px;
+      background: #e6f7ee;
+      color: #147a46;
+      border: 1px solid #a7f3d0;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .route-btn-small:hover {
+      background: #1a9c5b;
+      color: #fff;
+    }
+
+    /* Карта */
+    #map {
+      flex: 1;
+      height: 100%;
+    }
+
+    /* Пульсирующая метка геолокации */
+    .user-dot {
+      width: 16px;
+      height: 16px;
+      background: #2563eb;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      box-shadow: 0 0 0 rgba(37, 99, 235, 0.4);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.6); }
+      70% { box-shadow: 0 0 0 14px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+
+    .bus-marker {
+      font-size: 24px;
+      text-align: center;
+      line-height: 28px;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+    }
+
+    /* --- Стили раздела ИГРЫ --- */
+    .games-container {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .game-switch {
+      display: flex;
+      gap: 6px;
+    }
+
+    .game-switch-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .game-switch-btn.active {
+      background: #0f172a;
+      color: #fff;
+      border-color: #0f172a;
+    }
+
+    .game-panel {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .game-panel.active {
+      display: block;
+    }
+
+    /* BlockBlast */
+    .bb-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .bb-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 3px;
+      background: #1e293b;
+      padding: 6px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      aspect-ratio: 1 / 1;
+    }
+
+    .bb-cell {
+      background: #334155;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.1s;
+    }
+
+    .bb-cell.filled {
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+    }
+
+    .bb-cell.preview {
+      opacity: 0.55;
+      background: #38bdf8;
+    }
+
+    .bb-tray {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      min-height: 76px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    .bb-piece {
+      display: grid;
+      gap: 2px;
+      padding: 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      background: rgba(255,255,255,0.6);
+    }
+
+    .bb-piece.selected {
+      border-color: #1a9c5b;
+      background: #fff;
+      transform: scale(1.05);
+      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+    }
+
+    .bb-piece-cell {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+
+    .bb-hint {
+      font-size: 11px;
+      color: #64748b;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* Логический тест */
+    .quiz-card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    .quiz-progress {
+      font-size: 11px;
+      color: #64748b;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+
+    .quiz-question {
+      font-size: 14px;
+      font-weight: 600;
+      color: #0f172a;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .quiz-option {
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .quiz-option:hover {
+      border-color: #1a9c5b;
+      background: #f0fdf4;
+    }
+
+    .quiz-option.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .quiz-option.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #334155;
+    }
+
+    /* Адаптив под телефон */
+    @media (max-width: 768px) {
+      body {
+        flex-direction: column-reverse;
+      }
+      .sidebar {
+        width: 100%;
+        height: 50vh;
+        border-right: none;
+        border-top: 1px solid #e2e8f0;
+      }
+      #map {
+        height: 50vh;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="header-top">
+        <h1>MyBus250</h1>
+        <span class="badge-bus">Жосалы • NomadGo</span>
+      </div>
+      <div class="main-tabs">
+        <button class="main-tab-btn active" data-tab="mapTab">🗺 Карта</button>
+        <button class="main-tab-btn" data-tab="gamesTab">🎮 Игры</button>
+      </div>
+      <input
+        type="text"
+        id="searchInput"
+        class="search-box"
+        placeholder="Поиск места в Жосалы..."
+      />
+    </div>
+
+    <!-- Вкладка КАРТА -->
+    <div id="mapTab" class="tab-content active">
+      <div class="map-actions">
+        <button class="action-btn primary" id="locateBtn">📍 Моё место</button>
+        <button class="action-btn" id="busAnimBtn">🚌 Автобус 250</button>
+      </div>
+
+      <div class="route-info" id="routeInfo">
+        <span id="routeText">Маршрут построен</span>
+        <button class="clear-route-btn" id="clearRouteBtn">✕ Сбросить</button>
+      </div>
+
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-category="Все">Все</button>
+        <button class="filter-btn" data-category="Школы">Школы</button>
+        <button class="filter-btn" data-category="Магазины">Магазины</button>
+        <button class="filter-btn" data-category="Кафе">Кафе</button>
+        <button class="filter-btn" data-category="Важное">Важное</button>
+      </div>
+
+      <div class="places-list" id="placesList"></div>
+    </div>
+
+    <!-- Вкладка ИГРЫ -->
+    <div id="gamesTab" class="tab-content">
+      <div class="games-container">
+        <div class="game-switch">
+          <button class="game-switch-btn active" data-game="blockBlastPanel">🧱 BlockBlast</button>
+          <button class="game-switch-btn" data-game="logicQuizPanel">🧠 Загадки</button>
+        </div>
+
+        <!-- BlockBlast -->
+        <div id="blockBlastPanel" class="game-panel active">
+          <div class="bb-header">
+            <span>Счёт: <span id="bbScore">0</span></span>
+            <span>Рекорд: <span id="bbBest">0</span></span>
+            <button class="route-btn-small" id="bbRestart">Заново</button>
+          </div>
+          <div class="bb-board" id="bbBoard"></div>
+          <div class="bb-tray" id="bbTray"></div>
+          <div class="bb-hint" id="bbStatus">Выберите фигуру внизу и нажмите на клетку поля</div>
+        </div>
+
+        <!-- Тест на логику -->
+        <div id="logicQuizPanel" class="game-panel">
+          <div class="quiz-card">
+            <div class="quiz-progress" id="quizProgress">Вопрос 1 из 4</div>
+            <div class="quiz-question" id="quizQuestion"></div>
+            <div class="quiz-options" id="quizOptions"></div>
+            <div class="quiz-feedback" id="quizFeedback"></div>
+            <button class="action-btn primary" id="quizNextBtn" style="margin-top:10px; width:100%; display:none;">Следующая загадка →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ==============================
+    // 1. КАРТА ЖОСАЛЫ И МАРШРУТЫ
+    // ==============================
+    const defaultCenter = [45.4878, 64.0844];
+    const map = L.map("map").setView(defaultCenter, 14);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: "&copy; OpenStreetMap",
+      maxZoom: 19
+    }).addTo(map);
+
+    const places = [
+      {
+        id: 1,
+        name: "Школа-лицей №250",
+        category: "Школы",
+        coords: [45.4840, 64.0875],
+        description: "Конечная остановка школьного автобуса MyBus250."
+      },
+      {
+        id: 2,
+        name: "Центральная площадь (Жосалы)",
+        category: "Важное",
+        coords: [45.4878, 64.0844],
+        description: "Центр Кармакшинского района, удобный ориентир."
+      },
+      {
+        id: 3,
+        name: "Железнодорожный вокзал",
+        category: "Важное",
+        coords: [45.4922, 64.0895],
+        description: "Главный транспортный узел района."
+      },
+      {
+        id: 4,
+        name: "Центральный рынок / Магазины",
+        category: "Магазины",
+        coords: [45.4855, 64.0810],
+        description: "Продукты и товары первой необходимости."
+      },
+      {
+        id: 5,
+        name: "Кафе в центре",
+        category: "Кафе",
+        coords: [45.4895, 64.0790],
+        description: "Уютное место для отдыха и перекуса."
+      }
+    ];
+
+    const markers = {};
+    let currentCategory = "Все";
+    let userLocation = null;
+    let userMarker = null;
+    let userCircle = null;
+    let routeLayer = null;
+    let busMarker = null;
+    let busTimer = null;
+
+    places.forEach((place) => {
+      const marker = L.marker(place.coords).addTo(map);
+      marker.bindPopup(`
+        <div style="min-width:190px">
+          <div style="font-size:11px;color:#1a9c5b;font-weight:600;margin-bottom:3px;">${place.category}</div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">${place.name}</div>
+          <div style="font-size:12px;color:#475569;margin-bottom:8px;">${place.description}</div>
+          <button onclick="buildRouteTo(${place.coords[0]}, ${place.coords[1]}, '${place.name}')"
+            style="width:100%;padding:6px;background:#1a9c5b;color:#fff;border:none;border-radius:6px;font-weight:600;cursor:pointer;">
+            🧭 Маршрут сюда
+          </button>
+        </div>
+      `);
+      markers[place.id] = marker;
+    });
+
+    // Определение текущей геолокации
+    function locateUser(callback) {
+      if (!navigator.geolocation) {
+        alert("Ваш браузер не поддерживает геолокацию.");
+        return;
+      }
+      const btn = document.getElementById("locateBtn");
+      btn.textContent = "⏳ Поиск...";
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          userLocation = [lat, lng];
+
+          if (userMarker) map.removeLayer(userMarker);
+          if (userCircle) map.removeLayer(userCircle);
+
+          const icon = L.divIcon({
+            className: "user-dot-wrap",
+            html: '<div class="user-dot"></div>',
+            iconSize: [16, 16],
+            iconAnchor: [8, 8]
+          });
+          userMarker = L.marker(userLocation, { icon }).addTo(map).bindPopup("Вы здесь");
+          userCircle = L.circle(userLocation, {
+            radius: Math.min(pos.coords.accuracy, 250),
+            color: "#2563eb",
+            fillColor: "#3b82f6",
+            fillOpacity: 0.12,
+            weight: 1
+          }).addTo(map);
+
+          map.setView(userLocation, 15, { animate: true });
+          btn.textContent = "📍 Моё место";
+          if (callback) callback(userLocation);
+        },
+        () => {
+          btn.textContent = "📍 Моё место";
+          // Если GPS недоступен, используем центр Жосалы как точку старта
+          userLocation = defaultCenter;
+          alert("Не удалось получить точный GPS. Для маршрута используется центр Жосалы.");
+          if (callback) callback(userLocation);
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    document.getElementById("locateBtn").addEventListener("click", () => locateUser());
+
+    // Построение маршрута через OSRM
+    async function buildRouteTo(destLat, destLng, destName) {
+      const start = userLocation || defaultCenter;
+      const routeInfoEl = document.getElementById("routeInfo");
+      const routeTextEl = document.getElementById("routeText");
+
+      if (routeLayer) map.removeLayer(routeLayer);
+      routeInfoEl.classList.add("visible");
+      routeTextEl.textContent = "Строим маршрут...";
+
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${destLng},${destLat}?overview=full&geometries=geojson`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          const coords = route.geometry.coordinates.map((c) => [c[1], c[0]]);
+          routeLayer = L.polyline(coords, { color: "#2563eb", weight: 5, opacity: 0.85 }).addTo(map);
+          map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+
+          const distKm = (route.distance / 1000).toFixed(2);
+          const mins = Math.max(1, Math.round(route.duration / 60));
+          routeTextEl.textContent = `До «${destName}»: ${distKm} км (~${mins} мин)`;
+          return coords;
+        }
+      } catch (e) {
+        // Резервная прямая линия, если нет доступа к OSRM
+        const coords = [start, [destLat, destLng]];
+        routeLayer = L.polyline(coords, { color: "#2563eb", weight: 4, dashArray: "8, 8" }).addTo(map);
+        map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+        routeTextEl.textContent = `Прямой путь до «${destName}»`;
+        return coords;
+      }
+    }
+
+    document.getElementById("clearRouteBtn").addEventListener("click", () => {
+      if (routeLayer) map.removeLayer(routeLayer);
+      document.getElementById("routeInfo").classList.remove("visible");
+      if (busTimer) clearInterval(busTimer);
+    });
+
+    // Анимация движения школьного автобуса MyBus250
+    document.getElementById("busAnimBtn").addEventListener("click", () => {
+      if (busTimer) {
+        clearInterval(busTimer);
+        busTimer = null;
+      }
+      const routePoints = [
+        [45.4922, 64.0895], // Вокзал
+        [45.4900, 64.0865],
+        [45.4878, 64.0844], // Центр
+        [45.4855, 64.0810], // Рынок
+        [45.4840, 64.0875]  // Школа-лицей №250
+      ];
+
+      if (routeLayer) map.removeLayer(routeLayer);
+      routeLayer = L.polyline(routePoints, { color: "#1a9c5b", weight: 4, dashArray: "6, 6" }).addTo(map);
+      map.fitBounds(routeLayer.getBounds(), { padding: [30, 30] });
+
+      const busIcon = L.divIcon({
+        className: "bus-marker",
+        html: "🚌",
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
+      });
+
+      if (busMarker) map.removeLayer(busMarker);
+      busMarker = L.marker(routePoints[0], { icon: busIcon }).addTo(map).bindPopup("Автобус №250 в пути");
+
+      let step = 0;
+      const totalSteps = 120;
+      const routeInfoEl = document.getElementById("routeInfo");
+      const routeTextEl = document.getElementById("routeText");
+      routeInfoEl.classList.add("visible");
+      routeTextEl.textContent = "🚌 Автобус 250 едет к Школе-лицею №250";
+
+      busTimer = setInterval(() => {
+        step++;
+        const progress = step / totalSteps;
+        if (progress >= 1) {
+          clearInterval(busTimer);
+          busTimer = null;
+          routeTextEl.textContent = "✅ Автобус 250 прибыл в школу!";
+          return;
+        }
+        const segCount = routePoints.length - 1;
+        const scaled = progress * segCount;
+        const idx = Math.floor(scaled);
+        const t = scaled - idx;
+        const p1 = routePoints[idx];
+        const p2 = routePoints[idx + 1];
+        busMarker.setLatLng([p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t]);
+      }, 60);
+    });
+
+    // Рендер списка мест
+    const placesListEl = document.getElementById("placesList");
+    const searchInput = document.getElementById("searchInput");
+
+    function renderPlaces() {
+      const query = searchInput.value.trim().toLowerCase();
+      placesListEl.innerHTML = "";
+
+      const filtered = places.filter((p) => {
+        const matchCategory = currentCategory === "Все" || p.category === currentCategory;
+        const matchQuery =
+          p.name.toLowerCase().includes(query) ||
+          p.description.toLowerCase().includes(query) ||
+          p.category.toLowerCase().includes(query);
+        return matchCategory && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        placesListEl.innerHTML = `<p style="text-align:center;color:#94a3b8;margin-top:24px;font-size:14px;">Ничего не найдено</p>`;
+        return;
+      }
+
+      filtered.forEach((place) => {
+        const card = document.createElement("div");
+        card.className = "place-card";
+        card.innerHTML = `
+          <div class="place-category">${place.category}</div>
+          <div class="place-title">${place.name}</div>
+          <div class="place-desc">${place.description}</div>
+          <div class="place-footer">
+            <span class="place-coords">${place.coords[0].toFixed(4)}, ${place.coords[1].toFixed(4)}</span>
+            <button class="route-btn-small">🧭 Маршрут</button>
+          </div>
+        `;
+        card.addEventListener("click", (e) => {
+          if (e.target.classList.contains("route-btn-small")) {
+            buildRouteTo(place.coords[0], place.coords[1], place.name);
+            return;
+          }
+          map.setView(place.coords, 16, { animate: true });
+          markers[place.id].openPopup();
+        });
+        placesListEl.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentCategory = btn.dataset.category;
+        renderPlaces();
+      });
+    });
+
+    searchInput.addEventListener("input", renderPlaces);
+    renderPlaces();
+
+    // Переключение главных вкладок (Карта / Игры)
+    document.querySelectorAll(".main-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".main-tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach((t) => t.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+        searchInput.style.display = btn.dataset.tab === "mapTab" ? "block" : "none";
+      });
+    });
+
+    // Переключение между играми
+    document.querySelectorAll(".game-switch-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".game-switch-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".game-panel").forEach((p) => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.game).classList.add("active");
+      });
+    });
+
+    // ==============================
+    // 2. ИГРА BLOCKBLAST (8x8)
+    // ==============================
+    const SIZE = 8;
+    let grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+    let bbScore = 0;
+    let bbBest = Number(localStorage.getItem("mybus_bb_best") || 0);
+    let trayPieces = [];
+    let selectedPieceIdx = null;
+
+    const SHAPES = [
+      { cells: [[0,0]], color: "#f59e0b" },
+      { cells: [[0,0],[0,1]], color: "#3b82f6" },
+      { cells: [[0,0],[1,0]], color: "#3b82f6" },
+      { cells: [[0,0],[0,1],[0,2]], color: "#10b981" },
+      { cells: [[0,0],[1,0],[2,0]], color: "#10b981" },
+      { cells: [[0,0],[0,1],[1,0],[1,1]], color: "#8b5cf6" },
+      { cells: [[0,0],[1,0],[2,0],[2,1]], color: "#ef4444" },
+      { cells: [[0,0],[0,1],[0,2],[1,1]], color: "#ec4899" }
+    ];
+
+    const bbBoardEl = document.getElementById("bbBoard");
+    const bbTrayEl = document.getElementById("bbTray");
+    const bbScoreEl = document.getElementById("bbScore");
+    const bbBestEl = document.getElementById("bbBest");
+    const bbStatusEl = document.getElementById("bbStatus");
+
+    function initBlockBlast() {
+      grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      bbScore = 0;
+      selectedPieceIdx = null;
+      refillTray();
+      renderBoard();
+      updateBBScore();
+      bbStatusEl.textContent = "Выберите фигуру внизу и нажмите на клетку поля";
+    }
+
+    function updateBBScore() {
+      bbScoreEl.textContent = bbScore;
+      if (bbScore > bbBest) {
+        bbBest = bbScore;
+        localStorage.setItem("mybus_bb_best", bbBest);
+      }
+      bbBestEl.textContent = bbBest;
+    }
+
+    function refillTray() {
+      trayPieces = [0, 1, 2].map(() => {
+        const s = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+        return { ...s, used: false };
+      });
+      renderTray();
+    }
+
+    function canPlace(shape, r, c) {
+      return shape.cells.every(([dr, dc]) => {
+        const nr = r + dr, nc = c + dc;
+        return nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && grid[nr][nc] === null;
+      });
+    }
+
+    function placePiece(pieceIdx, r, c) {
+      const piece = trayPieces[pieceIdx];
+      if (!piece || piece.used || !canPlace(piece, r, c)) return;
+
+      piece.cells.forEach(([dr, dc]) => {
+        grid[r + dr][c + dc] = piece.color;
+      });
+      piece.used = true;
+      bbScore += piece.cells.length * 10;
+      selectedPieceIdx = null;
+
+      // Проверка и очистка заполненных линий
+      const fullRows = [];
+      const fullCols = [];
+      for (let i = 0; i < SIZE; i++) {
+        if (grid[i].every((cell) => cell !== null)) fullRows.push(i);
+        if (grid.every((row) => row[i] !== null)) fullCols.push(i);
+      }
+      fullRows.forEach((ri) => {
+        for (let ci = 0; ci < SIZE; ci++) grid[ri][ci] = null;
+      });
+      fullCols.forEach((ci) => {
+        for (let ri = 0; ri < SIZE; ri++) grid[ri][ci] = null;
+      });
+      const cleared = fullRows.length + fullCols.length;
+      if (cleared > 0) bbScore += cleared * 100;
+
+      if (trayPieces.every((p) => p.used)) refillTray();
+      renderBoard();
+      renderTray();
+      updateBBScore();
+      checkGameOver();
+    }
+
+    function checkGameOver() {
+      const unused = trayPieces.filter((p) => !p.used);
+      const anyFit = unused.some((p) => {
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (canPlace(p, r, c)) return true;
+          }
+        }
+        return false;
+      });
+      if (!anyFit) {
+        bbStatusEl.textContent = "Ходов больше нет! Нажмите «Заново».";
+      }
+    }
+
+    function renderBoard() {
+      bbBoardEl.innerHTML = "";
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement("div");
+          cell.className = "bb-cell" + (grid[r][c] ? " filled" : "");
+          if (grid[r][c]) cell.style.background = grid[r][c];
+          cell.addEventListener("click", () => {
+            if (selectedPieceIdx !== null) {
+              placePiece(selectedPieceIdx, r, c);
+            }
+          });
+          bbBoardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function renderTray() {
+      bbTrayEl.innerHTML = "";
+      trayPieces.forEach((p, idx) => {
+        if (p.used) return;
+        const maxR = Math.max(...p.cells.map((x) => x[0])) + 1;
+        const maxC = Math.max(...p.cells.map((x) => x[1])) + 1;
+        const el = document.createElement("div");
+        el.className = "bb-piece" + (selectedPieceIdx === idx ? " selected" : "");
+        el.style.gridTemplateRows = `repeat(${maxR}, 14px)`;
+        el.style.gridTemplateColumns = `repeat(${maxC}, 14px)`;
+
+        for (let r = 0; r < maxR; r++) {
+          for (let c = 0; c < maxC; c++) {
+            const box = document.createElement("div");
+            box.className = "bb-piece-cell";
+            const filled = p.cells.some(([dr, dc]) => dr === r && dc === c);
+            box.style.background = filled ? p.color : "transparent";
+            el.appendChild(box);
+          }
+        }
+        el.addEventListener("click", () => {
+          selectedPieceIdx = idx;
+          renderTray();
+          bbStatusEl.textContent = "Теперь нажмите на свободную клетку на поле";
+        });
+        bbTrayEl.appendChild(el);
+      });
+    }
+
+    document.getElementById("bbRestart").addEventListener("click", initBlockBlast);
+    initBlockBlast();
+
+    // ==============================
+    // 3. ТЕСТ НА ЛОГИКУ И ЗАГАДКИ
+    // ==============================
+    const riddles = [
+      {
+        q: "В школьном автобусе MyBus250 ехали 12 учеников. На остановке вышли 5 и зашли 3. Сколько человек стало в автобусе (не считая водителя)?",
+        options: ["10", "9", "11", "8"],
+        answer: 0,
+        explain: "12 − 5 + 3 = 10 учеников."
+      },
+      {
+        q: "Что идёт, не двигаясь с места?",
+        options: ["Автобус", "Время", "Ветер", "Река"],
+        answer: 1,
+        explain: "Время (или часы) всегда идёт, оставаясь на месте."
+      },
+      {
+        q: "У трёх друзей — по одной сестре. Сколько всего детей в их семьях, если они из разных семей?",
+        options: ["3", "4", "6", "5"],
+        answer: 2,
+        explain: "В каждой из 3 семей по 2 ребёнка (друг + сестра): 3 × 2 = 6."
+      },
+      {
+        q: "Какое число должно продолжить ряд: 2, 6, 12, 20, 30, ...?",
+        options: ["36", "40", "42", "44"],
+        answer: 2,
+        explain: "Разница растёт на 2: +4, +6, +8, +10, значит дальше +12 → 42."
+      }
+    ];
+
+    let qIdx = 0;
+    let qAnswered = false;
+
+    const quizProgressEl = document.getElementById("quizProgress");
+    const quizQuestionEl = document.getElementById("quizQuestion");
+    const quizOptionsEl = document.getElementById("quizOptions");
+    const quizFeedbackEl = document.getElementById("quizFeedback");
+    const quizNextBtn = document.getElementById("quizNextBtn");
+
+    function renderRiddle() {
+      const item = riddles[qIdx];
+      qAnswered = false;
+      quizProgressEl.textContent = `Загадка ${qIdx + 1} из ${riddles.length}`;
+      quizQuestionEl.textContent = item.q;
+      quizFeedbackEl.textContent = "";
+      quizNextBtn.style.display = "none";
+      quizOptionsEl.innerHTML = "";
+
+      item.options.forEach((opt, i) => {
+        const btn = document.createElement("button");
+        btn.className = "quiz-option";
+        btn.textContent = opt;
+        btn.addEventListener("click", () => {
+          if (qAnswered) return;
+          qAnswered = true;
+          if (i === item.answer) {
+            btn.classList.add("correct");
+            quizFeedbackEl.textContent = "✅ Верно! " + item.explain;
+          } else {
+            btn.classList.add("wrong");
+            quizOptionsEl.children[item.answer].classList.add("correct");
+            quizFeedbackEl.textContent = "❌ Неверно. " + item.explain;
+          }
+          quizNextBtn.style.display = "block";
+        });
+        quizOptionsEl.appendChild(btn);
+      });
+    }
+
+    quizNextBtn.addEventListener("click", () => {
+      qIdx = (qIdx + 1) % riddles.length;
+      renderRiddle();
+    });
+
+    renderRiddle();
+  </script>
+</body>
+</html>
